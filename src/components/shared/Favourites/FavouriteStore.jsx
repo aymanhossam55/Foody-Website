@@ -1,0 +1,71 @@
+import { useState } from "react";
+import apiClient from "../../../utils/ApiClient";
+import { FaHeart } from "react-icons/fa";
+
+const FavoriteButton = ({
+  itemId,
+  isInitiallyFavorited,
+  onFavorite,
+  onUnfavorite,
+}) => {
+  const [isLoading, setIsLoading] = useState(false);
+  const [isFavorited, setIsFavorited] = useState(Boolean(isInitiallyFavorited));
+
+  const token = localStorage.getItem("token");
+  const favoriteType = "Store";
+
+  const handleFavorite = async () => {
+    if (!token) return;
+    setIsLoading(true);
+
+    try {
+      if (isFavorited) {
+        await apiClient.delete(`/favorite/${itemId}/${favoriteType}`);
+        setIsFavorited(false);
+        onUnfavorite?.(itemId);
+      } else {
+        await apiClient.post("/favorite", { itemId, favoriteType });
+        setIsFavorited(true);
+        onFavorite?.(itemId);
+      }
+    } catch (error) {
+      console.error(
+        "Favorite action failed",
+        error?.response?.data || error.message
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <button
+      disabled={isLoading}
+      onClick={handleFavorite}
+      className={`w-10 h-10 flex items-center justify-center border rounded-lg transition
+        ${
+          isFavorited
+            ? "bg-primary-1 text-white"
+            : "border-primary-1 text-primary-1"
+        } 
+        ${
+          isLoading
+            ? "opacity-70 cursor-not-allowed"
+            : "hover:bg-primary-1 hover:text-white"
+        }
+        `}
+    >
+      {isLoading ? (
+        <div
+          className={`animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 ${
+            isFavorited ? "border-white" : "border-primary-1"
+          }`}
+        ></div>
+      ) : (
+        <FaHeart />
+      )}
+    </button>
+  );
+};
+
+export default FavoriteButton;
