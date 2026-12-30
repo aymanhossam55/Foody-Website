@@ -16,20 +16,33 @@ const MakeReview = ({
   const [comment, setComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showToast, setShowToast] = useState(false);
+  const [error, setError] = useState("");
 
   const openModal = () => {
     setRating(initialRating || 0);
     setComment(initialComment || "");
+    setError("");
     setVisible(true);
   };
 
   const handleSubmit = async () => {
     const token = localStorage.getItem("token");
-    if (!token || !rating || !comment.trim()) return;
+    if (!token) {
+      setError("يرجى تسجيل الدخول لإضافة تقييم");
+      return;
+    }
+    if (!rating || !comment.trim()) {
+      setError("يرجى اختيار التقييم وكتابة تعليق");
+      return;
+    }
 
     setIsSubmitting(true);
+    setError("");
     try {
-      await apiClient.post(`/store/${id}/rate`, { rating, comment });
+      await apiClient.post(`/store/${id}/rate`, {
+        rating,
+        comment: comment.trim(),
+      });
 
       setShowToast(true);
       setVisible(false);
@@ -40,6 +53,9 @@ const MakeReview = ({
       }, 3000);
     } catch (err) {
       console.error("فشل إرسال التقييم:", err);
+      setError(
+        err.response?.data?.message || "فشل إرسال التقييم، يرجى المحاولة مرة أخرى"
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -63,8 +79,14 @@ const MakeReview = ({
 
       {/* Modal */}
       {visible && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-          <div className="bg-white rounded-xl p-6 w-[90%] max-w-md shadow-lg text-right">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40"
+          onClick={() => !isSubmitting && setVisible(false)}
+        >
+          <div
+            className="bg-white rounded-xl p-6 w-[90%] max-w-md shadow-lg text-right"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h3 className="font-bold text-lg mb-4 text-primary-1">
               أضف تقييمك
             </h3>
@@ -74,11 +96,12 @@ const MakeReview = ({
               {[1, 2, 3, 4, 5].map((value) => (
                 <FaStar
                   key={value}
-                  className={`cursor-pointer text-xl ${
-                    (hoverRating || rating) >= value
+                  role="button"
+                  aria-label={`${value} نجوم`}
+                  className={`cursor-pointer text-xl ${(hoverRating || rating) >= value
                       ? "text-[#FFDB43]"
                       : "text-gray-300"
-                  }`}
+                    }`}
                   onMouseEnter={() => setHoverRating(value)}
                   onMouseLeave={() => setHoverRating(0)}
                   onClick={() => setRating(value)}
@@ -88,16 +111,22 @@ const MakeReview = ({
 
             <label className="block text-sm text-gray-600 mb-2">تعليقك:</label>
             <textarea
-              className="w-full border border-gray-300 rounded-md p-2 text-sm mb-4 text-right"
+              className="w-full border border-gray-300 rounded-md p-2 text-sm mb-2 text-right"
               rows={4}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
+              disabled={isSubmitting}
             />
+
+            {error && (
+              <p className="text-primary-1 text-sm mb-3">{error}</p>
+            )}
 
             <div className="flex justify-between items-center">
               <button
                 onClick={() => setVisible(false)}
-                className="text-sm text-gray-500 hover:underline"
+                disabled={isSubmitting}
+                className="text-sm text-gray-500 hover:underline disabled:opacity-50"
               >
                 إغلاق
               </button>

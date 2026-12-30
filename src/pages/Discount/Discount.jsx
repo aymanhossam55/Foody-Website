@@ -8,6 +8,7 @@ import NoData from "../../components/shared/NoData/NoData";
 
 const Discount = () => {
   const [selectedCategory, setSelectedCategory] = useState("restaurant");
+  const [activeTabLabel, setActiveTabLabel] = useState("مطاعم");
   const [allMeals, setAllMeals] = useState([]);
   const [meals, setMeals] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -86,8 +87,7 @@ const Discount = () => {
   };
 
   const handleCategoryChange = (tab) => {
-    console.log("Selected tab:", tab);
-    console.log("Selected enum:", tab.enum);
+    setActiveTabLabel(tab.label);
     setSelectedCategory(tab.enum || tab.label);
     setCurrentPage(1);
   };
@@ -118,7 +118,7 @@ const Discount = () => {
         <div className="mb-8">
           <CategoryTabsDiscount
             onCategoryChange={handleCategoryChange}
-            activeTabLabel="مطاعم"
+            activeTabLabel={activeTabLabel}
           />
         </div>
 

@@ -51,7 +51,7 @@ const formatDescription = (description) => {
 const MealsTable = forwardRef((props, ref) => {
   const navigate = useNavigate();
   const [meals, setMeals] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [pagination, setPagination] = useState(null); // null instead of boolean
@@ -189,8 +189,9 @@ const MealsTable = forwardRef((props, ref) => {
   };
 
   const handlePageChange = (page) => {
-    setCurrentPage(page);
-    fetchMeals(page);
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
   };
 
   const handleDeleteClick = (meal) => {
@@ -217,8 +218,12 @@ const MealsTable = forwardRef((props, ref) => {
         "success"
       );
 
-      // Refresh the table
-      await fetchMeals();
+      // Refresh the table (go back a page if the last row on this page was deleted)
+      if (meals.length === 1 && currentPage > 1) {
+        setCurrentPage(currentPage - 1);
+      } else {
+        await fetchMeals();
+      }
     } catch (error) {
       console.error("Error deleting meal:", error);
       showAlert(

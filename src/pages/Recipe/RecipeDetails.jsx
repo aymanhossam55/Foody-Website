@@ -3,27 +3,72 @@ import apiClient from "../../utils/ApiClient";
 import PageWrapper from "../../components/common/PageWrapper";
 import { useNavigate, useParams } from "react-router";
 import FollowChef from "../../components/shared/FollowChef/FollowChef";
+import FavouriteRecipe from "../../components/shared/Favourites/FavouriteRecipe";
+import RecipeShare from "../../components/shared/Share/RecipeShare";
+import Spinner from "../../components/shared/Loading/Spinner";
+import NoData from "../../components/shared/NoData/NoData";
 
 const RecipeDetails = () => {
   const [recipe, setRecipe] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const handleRequestChef = () => {
-    navigate(`/chefneed/${chef.id}`);
-  };
-
   useEffect(() => {
-    if (id) {
-      apiClient
-        .get(`/recipe/${id}`)
-        .then((res) => setRecipe(res.data))
-        .catch((err) => console.error(err));
+    let cancelled = false;
+    if (!id) {
+      setLoading(false);
+      setError("معرف الوصفة غير متوفر");
+      return;
     }
+    setLoading(true);
+    setError("");
+    apiClient
+      .get(`/recipe/${id}`)
+      .then((res) => {
+        if (!cancelled) setRecipe(res.data);
+      })
+      .catch((err) => {
+        console.error(err);
+        if (!cancelled) setError("فشل تحميل بيانات الوصفة");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  if (!recipe)
-    return <div className="p-8 text-center">جاري تحميل الوصفة...</div>;
+  if (loading) {
+    return (
+      <PageWrapper>
+        <Spinner className="py-24" />
+      </PageWrapper>
+    );
+  }
+
+  if (error || !recipe) {
+    return (
+      <PageWrapper>
+        <NoData
+          message={error || "الوصفة غير موجودة"}
+          description="يرجى المحاولة مرة أخرى أو العودة للصفحة الرئيسية"
+          icon="utensils"
+          size="large"
+        />
+        <div className="flex justify-center mt-4">
+          <button
+            className="bg-primary-1 text-white px-6 py-2 rounded-lg hover:bg-hover_primary-1"
+            onClick={() => navigate("/")}
+          >
+            العودة للرئيسية
+          </button>
+        </div>
+      </PageWrapper>
+    );
+  }
 
   const {
     name,
@@ -32,10 +77,14 @@ const RecipeDetails = () => {
     preparationTime,
     cookingTime,
     totalTime,
-    ingredients,
-    preparationSteps,
+    ingredients = [],
+    preparationSteps = [],
     chef,
   } = recipe;
+
+  const handleRequestChef = () => {
+    if (chef?.id) navigate(`/chefneed/${chef.id}`);
+  };
 
   return (
     <PageWrapper>
@@ -47,12 +96,24 @@ const RecipeDetails = () => {
         >
           {/* Right Column */}
           <div className="space-y-6 pt-10">
-            <h2 className="text-3xl font-bold">{name}</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-3xl font-bold">{name}</h2>
+              <div className="flex items-center gap-2">
+                <RecipeShare recipeId={recipe.id || id} />
+                <FavouriteRecipe
+                  itemId={recipe.id || id}
+                  isInitiallyFavorited={!!recipe.isFavorited}
+                />
+              </div>
+            </div>
             <div className="rounded-xl overflow-hidden shadow-lg">
               <img
-                src={photo}
+                src={photo || "/assets/common/logo.webp"}
                 alt={name}
                 className="w-full h-80 object-cover"
+                onError={(e) => {
+                  e.target.src = "/assets/common/logo.webp";
+                }}
               />
             </div>
           </div>
@@ -65,12 +126,12 @@ const RecipeDetails = () => {
               {/* Chef Info */}
               <div className="flex items-center gap-4">
                 <img
-                  src={chef?.profilePicture}
+                  src={chef?.profilePicture || "/assets/home/chef.webp"}
                   alt="الشيف"
                   className="w-16 h-16 rounded-md object-cover border"
                 />
                 <div className="text-right">
-                  <h4 className="text-md font-bold">{chef?.name}</h4>
+                  <h4 className="text-md font-bold">{chef?.name || "شيف"}</h4>
                   <p className="text-gray-500 text-sm">{chef?.description}</p>
                 </div>
               </div>
@@ -104,30 +165,34 @@ const RecipeDetails = () => {
               </div>
 
               {/* Actions */}
-              <div className="flex justify-between gap-2 mt-2">
-                <FollowChef
-                  followingId={chef.id}
-                  isInitiallyFollowing={chef.isFollowed}
-                  onFollowChange={(isNowFollowing) =>
-                    setRecipe((prev) => ({
-                      ...prev,
-                      chef: {
-                        ...prev.chef,
-                        isFollowed: isNowFollowing,
-                        totalFollowers: isNowFollowing
-                          ? prev.chef.totalFollowers + 1
-                          : Math.max(prev.chef.totalFollowers - 1, 0),
-                      },
-                    }))
-                  }
-                />
-                <button
-                  className="w-1/2 bg-[#D71313] text-white rounded-md py-2 text-center hover:opacity-90 transition"
-                  onClick={handleRequestChef}
-                >
-                  اريد شيف
-                </button>
-              </div>
+              {chef?.id && (
+                <div className="flex justify-between gap-2 mt-2">
+                  <FollowChef
+                    followingId={chef.id}
+                    isInitiallyFollowing={!!chef.isFollowed}
+                    onFollowChange={(isNowFollowing) =>
+                      setRecipe((prev) => ({
+                        ...prev,
+                        chef: {
+                          ...prev.chef,
+                          isFollowed: isNowFollowing,
+                          totalFollowers: Math.max(
+                            (prev.chef.totalFollowers || 0) +
+                            (isNowFollowing ? 1 : -1),
+                            0
+                          ),
+                        },
+                      }))
+                    }
+                  />
+                  <button
+                    className="w-1/2 bg-[#D71313] text-white rounded-md py-2 text-center hover:opacity-90 transition"
+                    onClick={handleRequestChef}
+                  >
+                    اريد شيف
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -138,13 +203,13 @@ const RecipeDetails = () => {
             <h2 className="text-xl font-bold text-right w-full pb-4">{name}</h2>
             <div className="flex flex-wrap gap-2 text-sm justify-end mt-1 ">
               <span className="badge badge-outline text-xs py-1 px-2 bg-[#FCFCFC] rounded-full border border-red-300">
-                وقت الإعداد: {preparationTime} دقيقة
+                وقت الإعداد: {preparationTime ?? "-"} دقيقة
               </span>
               <span className="badge badge-outline text-xs py-1 px-2 bg-[#FCFCFC] rounded-full border border-red-300">
-                وقت الطهي: {cookingTime} دقيقة
+                وقت الطهي: {cookingTime ?? "-"} دقيقة
               </span>
               <span className="badge badge-outline text-xs py-1 px-2 bg-[#FCFCFC] rounded-full border border-red-300">
-                الوقت الكلي: {totalTime} دقيقة
+                الوقت الكلي: {totalTime ?? "-"} دقيقة
               </span>
             </div>
           </div>
@@ -154,16 +219,20 @@ const RecipeDetails = () => {
             <h3 className="font-semibold text-right mb-2 text-lg mr-4">
               المكونات الرئيسية
             </h3>
-            <div className="flex flex-wrap gap-2 justify-end mr-4">
-              {ingredients.map((item, index) => (
-                <span
-                  key={index}
-                  className="p-2 badge badge-outline text-sm border border-red-300 text-gray-600 bg-[#FCFCFC] rounded-full"
-                >
-                  {item.name} - {item.quantity} {item.unit}
-                </span>
-              ))}
-            </div>
+            {ingredients.length > 0 ? (
+              <div className="flex flex-wrap gap-2 justify-end mr-4">
+                {ingredients.map((item, index) => (
+                  <span
+                    key={index}
+                    className="p-2 badge badge-outline text-sm border border-red-300 text-gray-600 bg-[#FCFCFC] rounded-full"
+                  >
+                    {item.name} - {item.quantity} {item.unit}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-gray-400 text-sm mr-4">لا توجد مكونات مضافة</p>
+            )}
           </div>
         </div>
 
@@ -174,36 +243,40 @@ const RecipeDetails = () => {
               خطوات التحضير خطوة بخطوة
             </h2>
             <p className="text-right text-gray-600 mb-4 mt-2">
-              قسم مخصص لعرض طريقة عمل مقلوبة الدجاج بالباذنجان بطريقة منظمة
-              وسهلة المتابعة. كل خطوة مرقمة مع وصف بسيط لما يجب فعله، مما
-              يساعدكم على تطبيق الوصفة بدقة دون تعقيد.
+              خطوات تحضير وصفة {name} بطريقة منظمة وسهلة المتابعة. كل خطوة مرقمة
+              مع وصف بسيط لما يجب فعله، مما يساعدكم على تطبيق الوصفة بدقة دون
+              تعقيد.
             </p>
 
-            <div
-              className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-4"
-              style={{ gridAutoFlow: "dense", gridTemplateAreas: '"a a a"' }}
-            >
-              {preparationSteps.map((step, idx) => {
-                const columnFromRight = (idx % 3) + 1;
-                const gridColumnStart = 4 - columnFromRight;
+            {preparationSteps.length > 0 ? (
+              <div
+                className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-4"
+                style={{ gridAutoFlow: "dense", gridTemplateAreas: '"a a a"' }}
+              >
+                {preparationSteps.map((step, idx) => {
+                  const columnFromRight = (idx % 3) + 1;
+                  const gridColumnStart = 4 - columnFromRight;
 
-                return (
-                  <div
-                    key={idx}
-                    className="border rounded-xl overflow-hidden shadow-sm"
-                    style={{ gridColumnStart }}
-                  >
-                    <div className="bg-primary-1 h-2 w-full" />
-                    <div className="p-4 text-right">
-                      <h4 className="font-bold text-lg mb-2">
-                        الخطوة {idx + 1}
-                      </h4>
-                      <p className="text-sm text-gray-500">{step}</p>
+                  return (
+                    <div
+                      key={idx}
+                      className="border rounded-xl overflow-hidden shadow-sm"
+                      style={{ gridColumnStart }}
+                    >
+                      <div className="bg-primary-1 h-2 w-full" />
+                      <div className="p-4 text-right">
+                        <h4 className="font-bold text-lg mb-2">
+                          الخطوة {idx + 1}
+                        </h4>
+                        <p className="text-sm text-gray-500">{step}</p>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-gray-400 text-sm">لا توجد خطوات تحضير مضافة</p>
+            )}
           </div>
         </div>
 
@@ -218,26 +291,30 @@ const RecipeDetails = () => {
               بوزنه المناسب ليسهل على المستخدمين تجهيز المقادير قبل البدء.
             </p>
 
-            <div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-              style={{ direction: "rtl" }}
-            >
-              {ingredients.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="border rounded-xl overflow-hidden shadow-sm"
-                  style={{ direction: "ltr" }}
-                >
-                  <div className="bg-primary-1 h-2 w-full" />
-                  <div className="p-4 text-right">
-                    <h4 className="font-bold text-md mb-2">{item.name}</h4>
-                    <p className="text-sm text-gray-500">
-                      {item.quantity} {item.unit}
-                    </p>
+            {ingredients.length > 0 ? (
+              <div
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+                style={{ direction: "rtl" }}
+              >
+                {ingredients.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="border rounded-xl overflow-hidden shadow-sm"
+                    style={{ direction: "ltr" }}
+                  >
+                    <div className="bg-primary-1 h-2 w-full" />
+                    <div className="p-4 text-right">
+                      <h4 className="font-bold text-md mb-2">{item.name}</h4>
+                      <p className="text-sm text-gray-500">
+                        {item.quantity} {item.unit}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-gray-400 text-sm">لا توجد مكونات مضافة</p>
+            )}
           </div>
         </div>
       </div>

@@ -64,7 +64,7 @@ const formatRegion = (region) => {
 export const StoresTable = forwardRef((props, ref) => {
   const { onStoresChange, onLoadingChange } = props;
   const [stores, setStores] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [pagination, setPagination] = useState(null);

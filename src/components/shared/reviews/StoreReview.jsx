@@ -77,13 +77,13 @@ const StoreReview = ({ refreshTrigger }) => {
         });
 
         setPaginatedReviews(transformed);
-        const pag = response.data.pagination;
+        const pag = response.data.pagination || {};
 
         setPagination({
-          hasPreviousPage: pag?.hasPreviousPage,
-          hasNextPage: pag?.hasNextPage,
-          currentPage: pag?.currentPage,
-          totalPages: pag?.totalPages,
+          hasPreviousPage: pag.hasPreviousPage || false,
+          hasNextPage: pag.hasNextPage || false,
+          currentPage: pag.currentPage || page,
+          totalPages: pag.totalPages || 1,
         });
       } catch (error) {
         console.error("Error fetching store reviews:", error);

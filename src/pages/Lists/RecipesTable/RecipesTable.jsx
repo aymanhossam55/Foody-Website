@@ -17,7 +17,7 @@ import NoData from "../../../components/shared/NoData/NoData";
 export const RecipesTable = forwardRef((props, ref) => {
   const { onRecipesChange, onLoadingChange } = props;
   const [recipes, setRecipes] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [pagination, setPagination] = useState(null);

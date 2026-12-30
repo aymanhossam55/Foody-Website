@@ -5,6 +5,11 @@ import FoodFilter from "../filters/FoodFilter";
 const FoodFilterWrapper = ({ onSearch }) => {
     const [isOpen, setIsOpen] = useState(false);
 
+    const handleSearch = (params) => {
+        setIsOpen(false);
+        onSearch && onSearch(params);
+    };
+
     return (
         <>
             <div className="hidden md:block w-80">
@@ -15,6 +20,7 @@ const FoodFilterWrapper = ({ onSearch }) => {
                 <button
                     onClick={() => setIsOpen(true)}
                     className="fixed bottom-6 right-6 w-14 h-14 flex items-center justify-center rounded-full border-2 border-primary-1 text-primary-1 bg-white shadow-lg z-50"
+                    aria-label="فتح التصفية"
                 >
                     <FaFilter size={22} />
                 </button>
@@ -32,12 +38,13 @@ const FoodFilterWrapper = ({ onSearch }) => {
                                 <button
                                     className="text-gray-600 text-xl"
                                     onClick={() => setIsOpen(false)}
+                                    aria-label="إغلاق"
                                 >
                                     ✕
                                 </button>
                             </div>
 
-                            <FoodFilter onSearch={onSearch} />
+                            <FoodFilter onSearch={handleSearch} />
                         </div>
                     </div>
                 )}

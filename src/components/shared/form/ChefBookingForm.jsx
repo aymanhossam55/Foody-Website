@@ -10,6 +10,7 @@ import {
 } from "react-icons/fa";
 import { BsCalendar2Date } from "react-icons/bs";
 import apiClient from "../../../utils/ApiClient";
+import { formatSaudiPhone } from "../../../utils/phoneUtils";
 
 const BookingType = {
   ROMANTIC_NIGHT: "ROMANTIC_NIGHT",
@@ -51,8 +52,11 @@ const ChefBookingForm = ({ chefId }) => {
   const [city, setCity] = useState("");
   const [numOfPeople, setNumOfPeople] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState(null);
+
+  const todayStr = new Date().toISOString().split("T")[0];
 
   const inputWrapper =
     "flex flex-row-reverse items-center justify-between bg-white border border-gray-300 rounded-lg py-2 px-4 focus-within:border-hover_primary-1 focus-within:ring-2 focus-within:ring-hover_primary-1";
@@ -97,21 +101,21 @@ const ChefBookingForm = ({ chefId }) => {
     setLoading(true);
     try {
       const token = localStorage.getItem("token");
-
-      // إضافة +966 إذا لم يكن موجوداً
-      let formattedPhoneNumber = phoneNumber;
-      if (!phoneNumber.startsWith("+966") && phoneNumber.startsWith("05")) {
-        formattedPhoneNumber = "+966" + phoneNumber.substring(1);
+      if (!token) {
+        setModal({ message: "يرجى تسجيل الدخول أولاً", isError: true });
+        return;
       }
 
+      // إضافة +966 إذا لم يكن موجوداً
       const body = {
         bookingType,
         bookingDate,
         city,
         numOfPeople: parseInt(numOfPeople),
-        phoneNumber: formattedPhoneNumber,
+        phoneNumber: formatSaudiPhone(phoneNumber),
         chef: chefId,
       };
+      if (notes.trim()) body.notes = notes.trim();
 
       await apiClient.post("/chef-booking", body);
 
@@ -121,6 +125,7 @@ const ChefBookingForm = ({ chefId }) => {
       setCity("");
       setNumOfPeople("");
       setPhoneNumber("");
+      setNotes("");
     } catch (error) {
       setModal({ message: "فشل في إرسال الحجز", isError: true });
     } finally {
@@ -166,6 +171,7 @@ const ChefBookingForm = ({ chefId }) => {
           {iconWithDivider(<BsCalendar2Date className="text-gray-500" />)}
           <input
             type="date"
+            min={todayStr}
             className={inputStyle}
             value={bookingDate}
             onChange={(e) => setBookingDate(e.target.value)}
@@ -218,6 +224,19 @@ const ChefBookingForm = ({ chefId }) => {
             onChange={(e) => setPhoneNumber(e.target.value)}
           />
         </div>
+      </div>
+
+      <div className="mb-6">
+        <label className="block mb-2 text-right font-medium">
+          ملاحظات إضافية (اختياري)
+        </label>
+        <textarea
+          className="w-full bg-white border border-gray-300 rounded-lg py-2 px-4 text-right text-sm outline-none focus:border-hover_primary-1 focus:ring-2 focus:ring-hover_primary-1"
+          rows={3}
+          placeholder="أخبر الشيف بأي تفاصيل إضافية عن المناسبة"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
       </div>
 
       <button

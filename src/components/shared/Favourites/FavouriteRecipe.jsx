@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import apiClient from "../../../utils/ApiClient";
 import { FaHeart } from "react-icons/fa";
 
-const FavouriteRecipe = ({ itemId, isInitiallyFavorited, onUnfavorite }) => {
+const FavouriteRecipe = ({ itemId, isInitiallyFavorited, onUnfavorite, onFavorite }) => {
   const [isLoading, setIsLoading] = useState(false);
-  const [isFavorited, setIsFavorited] = useState(true);
+  const [isFavorited, setIsFavorited] = useState(Boolean(isInitiallyFavorited));
 
   const token = localStorage.getItem("token");
   const favoriteType = "Recipe";
@@ -29,6 +29,7 @@ const FavouriteRecipe = ({ itemId, isInitiallyFavorited, onUnfavorite }) => {
       } else {
         await apiClient.post("/favorite", { itemId, favoriteType });
         setIsFavorited(true);
+        onFavorite?.(itemId);
       }
     } catch (error) {
       console.error(

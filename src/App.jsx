@@ -1,10 +1,13 @@
 import AppRouter from './routes/AppRouter'
+import ErrorBoundary from './components/common/ErrorBoundary'
+import ScrollToTop from './components/common/ScrollToTop'
 
 const App = () => {
   return (
-    <div>
+    <ErrorBoundary>
+      <ScrollToTop />
       <AppRouter />
-    </div>
+    </ErrorBoundary>
   )
 }
 

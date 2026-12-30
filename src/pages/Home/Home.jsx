@@ -30,7 +30,12 @@ const Home = () => {
 
         if (stateFromNav) {
             setView(stateFromNav);
-            sessionStorage.setItem("tabState", JSON.stringify(stateFromNav));
+            if (stateFromNav.searchTerm) {
+                setSearchTerm(stateFromNav.searchTerm);
+            }
+            const tabOnly = { ...stateFromNav };
+            delete tabOnly.searchTerm;
+            sessionStorage.setItem("tabState", JSON.stringify(tabOnly));
 
             setTimeout(() => {
                 const sectionMap = {
@@ -49,7 +54,14 @@ const Home = () => {
                 }
             }, 100);
         } else if (savedTab) {
-            setView(JSON.parse(savedTab));
+            try {
+                const parsed = JSON.parse(savedTab);
+                if (parsed && (parsed.type === "component" || parsed.type === "category")) {
+                    setView(parsed);
+                }
+            } catch {
+                sessionStorage.removeItem("tabState");
+            }
         }
     }, [location.key]);
 
@@ -58,6 +70,7 @@ const Home = () => {
     };
 
     const handleCategoryChange = (selected) => {
+        setSearchTerm("");
         setView(selected);
     };
 

@@ -25,6 +25,11 @@ const Store = ({ searchTerm, categoryType = "restaurant" }) => {
     fetchStores();
   }, [type, page, searchTerm]);
 
+  // Reset to page 1 whenever filters change
+  useEffect(() => {
+    setPage(1);
+  }, [searchTerm]);
+
   const fetchStores = async () => {
     setLoading(true);
     try {
@@ -55,10 +60,14 @@ const Store = ({ searchTerm, categoryType = "restaurant" }) => {
           lunch,
           dinner,
           meals,
+          minPrice,
+          maxPrice,
         } = searchTerm;
 
         if (name) baseParams.name = name;
         if (rating) baseParams.rate = rating;
+        if (minPrice > 0) baseParams.minPrice = minPrice;
+        if (maxPrice != null && maxPrice < 2000) baseParams.maxPrice = maxPrice;
         if (city) baseParams.city = city;
         if (region) baseParams.region = region;
         if (indoorSessions) baseParams.indoorSessions = true;

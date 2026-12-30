@@ -12,7 +12,7 @@ import NoData from "../../../components/shared/NoData/NoData";
 export const ChefsTable = forwardRef((props, ref) => {
   const { onChefsChange, onLoadingChange } = props;
   const [chefs, setChefs] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [pagination, setPagination] = useState(null);
@@ -44,7 +44,9 @@ export const ChefsTable = forwardRef((props, ref) => {
       }
 
       try {
-        const response = await apiClient.get("/user/chef");
+        const response = await apiClient.get("/user/chef", {
+          params: { page: currentPage, take: 10 },
+        });
         const result = response.data;
         console.log("API Result:", result);
 
@@ -64,7 +66,7 @@ export const ChefsTable = forwardRef((props, ref) => {
 
           if (result.pagination) {
             setPagination(result.pagination);
-            setTotalPages(result.pagination.totalPages);
+            setTotalPages(result.pagination.totalPages || 1);
           }
         }
 

@@ -52,10 +52,10 @@ const MealCard2 = ({ meal, onUnfavorite, onFavoriteToggle }) => {
                 {/* Row 4 - Price + Discount + Favorite */}
                 <div className="flex flex-row-reverse items-center justify-between">
                     <div className="flex items-center gap-3">
-                        {meal?.discountRate && (
+                        {meal?.discountRate && meal?.price != null && (
                             <div className="flex items-center gap-1">
                                 <span className="text-sm text-gray-500 line-through">
-                                    {meal.price || "50"}
+                                    {meal.price}
                                 </span>
                                 <img
                                     src="/assets/currency/Saudi_Riyal.webp"
@@ -67,7 +67,7 @@ const MealCard2 = ({ meal, onUnfavorite, onFavoriteToggle }) => {
 
                         <div className="flex items-center gap-1">
                             <span className="text-xl font-bold text-black">
-                                {afterDiscountPrice || "42"}
+                                {afterDiscountPrice ?? "-"}
                             </span>
                             <img
                                 src="/assets/currency/Saudi_Riyal.webp"

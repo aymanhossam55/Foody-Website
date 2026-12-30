@@ -10,7 +10,7 @@ const LoadingCard = () => (
   </div>
 );
 
-const AllMeals = ({ storeId, mealTypes }) => {
+const AllMeals = ({ storeId, mealTypes = [] }) => {
   const [meals, setMeals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -39,6 +39,14 @@ const AllMeals = ({ storeId, mealTypes }) => {
   });
 
   const pageSize = 12;
+
+  // Keep the selected category valid when the parent loads meal types later.
+  useEffect(() => {
+    if (mealTypes.length > 0 && !mealTypes.includes(category)) {
+      setCategory(mealTypes[0]);
+      setPage(1);
+    }
+  }, [mealTypes, category]);
 
   useEffect(() => {
     const fetchMeals = async () => {
@@ -105,14 +113,14 @@ const AllMeals = ({ storeId, mealTypes }) => {
               onFavoriteToggle={(id, isFav) =>
                 setMeals((prev) =>
                   prev.map((m) =>
-                    m._id === id ? { ...m, isFavorite: isFav } : m
+                    (m._id ?? m.id) === id ? { ...m, isFavorite: isFav } : m
                   )
                 )
               }
               onUnfavorite={(id) =>
                 setMeals((prev) =>
                   prev.map((m) =>
-                    m._id === id ? { ...m, isFavorite: false } : m
+                    (m._id ?? m.id) === id ? { ...m, isFavorite: false } : m
                   )
                 )
               }

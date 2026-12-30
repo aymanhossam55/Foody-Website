@@ -1,5 +1,3 @@
-import { MdVisibility, MdVisibilityOff } from "react-icons/md";
-
 const TextAreaInput = ({
   name,
   label,
@@ -11,6 +9,9 @@ const TextAreaInput = ({
   disabled,
   rows = 4,
   required = false, // Added required prop with default value
+  error,
+  readOnly,
+  ...otherProps
 }) => {
   return (
     <div className="w-full">
@@ -28,12 +29,16 @@ const TextAreaInput = ({
           onChange={onChange}
           placeholder={placeholder}
           disabled={disabled}
+          readOnly={readOnly}
           required={required}
           dir="rtl"
           rows={rows}
-          className={`w-full px-4 py-3 border border-gray-400 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-hover_primary-1 resize-none ${className}`}
+          className={`w-full px-4 py-3 border border-gray-400 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-hover_primary-1 resize-none disabled:bg-gray-100 disabled:cursor-not-allowed ${error ? "border-red-500" : ""
+            } ${className}`}
+          {...otherProps}
         />
       </div>
+      {error && <p className="text-red-500 text-sm mt-1 text-right">{error}</p>}
     </div>
   );
 };

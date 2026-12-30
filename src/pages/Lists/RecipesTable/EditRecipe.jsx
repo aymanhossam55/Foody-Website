@@ -9,7 +9,7 @@ import PreparationTimePicker from "../../../components/shared/inputs/Preparation
 import PreparationSteps from "../../../components/shared/inputs/PreparationSteps";
 import SelectInput from "../../../components/shared/inputs/SelectInput";
 import allergy from "../../../assets/allergy.webp";
-import TextAreaInput from "../../../components/shared/inputs/TextAreaInput ";
+import TextAreaInput from "../../../components/shared/inputs/TextAreaInput";
 import Button from "../../../components/shared/Buttons/Button";
 import Alert from "../../../components/shared/Alert/Alert";
 import Spinner from "../../../components/shared/Loading/Spinner";

@@ -52,6 +52,23 @@ const deliveryAppIcons = {
   jahez,
 };
 
+const deliveryAppNames = {
+  keeta: "كيتا",
+  hungerStation: "هنقرستيشن",
+  toYou: "تويو",
+  toyyou: "تويو",
+  toyu: "تويو",
+  mrsool: "مرسول",
+  theChefz: "ذا شيفز",
+  mrMandoob: "مستر مندوب",
+  shgardi: "شغردي",
+  uber: "أوبر",
+  careem: "كريم",
+  noon: "نون",
+  jahez: "جاهز",
+  other: "أخرى",
+};
+
 const ProfileStore = () => {
   const { id } = useParams();
   const [store, setStore] = useState(null);
@@ -125,12 +142,16 @@ const ProfileStore = () => {
   const social = store.socialMediaLinks || {};
   const deliveryApps = store.deliveryAppLinks || {};
   const additionalInfo = store.additionalInfo || {};
-  const mainDeliveryAppLink = Object.entries(deliveryApps).find(
-    ([_, v]) => v
-  )?.[1];
-  const mainDeliveryAppName = Object.entries(deliveryApps).find(
-    ([_, v]) => v
-  )?.[0];
+  const nonEmptyDeliveryApps = Object.entries(deliveryApps).filter(([, v]) => v);
+  const mainEntry =
+    (store.mainDeliveryApp &&
+      deliveryApps[store.mainDeliveryApp] && [
+        store.mainDeliveryApp,
+        deliveryApps[store.mainDeliveryApp],
+      ]) ||
+    nonEmptyDeliveryApps[0];
+  const mainDeliveryAppLink = mainEntry?.[1];
+  const mainDeliveryAppName = mainEntry?.[0];
 
   return (
     <PageWrapper>
@@ -231,7 +252,7 @@ const ProfileStore = () => {
             </div>
 
             {/* Other Delivery Apps */}
-            {Object.values(deliveryApps).filter(Boolean).length > 1 && (
+            {nonEmptyDeliveryApps.length > 0 && (
               <div className="mt-4 border border-[#C7C7C7] p-4 rounded-md">
                 <p className="text-sm text-[#808080] mb-2">تطبيقات التوصيل</p>
 
@@ -243,7 +264,9 @@ const ProfileStore = () => {
                       rel="noreferrer"
                       className="w-full py-2 text-sm rounded bg-primary-1 text-white block hover:bg-red-700 text-center"
                     >
-                      {mainDeliveryAppName || "تطبيق التوصيل"}
+                      {deliveryAppNames[mainDeliveryAppName] ||
+                        mainDeliveryAppName ||
+                        "تطبيق التوصيل"}
                     </a>
                   </div>
                 )}

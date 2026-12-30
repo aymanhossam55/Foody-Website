@@ -23,41 +23,29 @@ import FollowChef from "../shared/FollowChef/FollowChef";
 const ChefPage = () => {
   const { id } = useParams();
   const [chef, setChef] = useState(null);
-  const [recipes, setRecipes] = useState([]);
-  const [pagination, setPagination] = useState({
-    totalPages: 1,
-    currentPage: 1,
-  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
 
   const handleRequestChef = () => {
-    navigate(`/chefneed/${chef.id}`);
+    if (chef?.id) navigate(`/chefneed/${chef.id}`);
   };
 
-  const fetchChefData = async (page = 1) => {
+  const fetchChefData = async () => {
     setLoading(true);
+    setError("");
     try {
-      const response = await apiClient.get(`/chef/${id}`, {
-        params: { page },
-      });
-
+      const response = await apiClient.get(`/chef/${id}`);
       const chefData = response.data;
-      const paginationData = response.pagination || {};
 
-      if (chefData) {
+      if (chefData && (chefData.id || chefData.name)) {
         setChef(chefData);
-        setRecipes(chefData.recipes || []);
-        setPagination({
-          totalPages: paginationData.totalPages || 1,
-          currentPage: paginationData.currentPage || 1,
-        });
       } else {
         setError("لا يوجد بيانات لهذا الشيف.");
       }
     } catch (err) {
+      console.error("Error fetching chef:", err);
       setError("فشل تحميل بيانات الشيف.");
     } finally {
       setLoading(false);
@@ -65,7 +53,7 @@ const ChefPage = () => {
   };
 
   useEffect(() => {
-    fetchChefData(1);
+    if (id) fetchChefData();
   }, [id]);
 
   if (loading)
@@ -77,7 +65,23 @@ const ChefPage = () => {
   if (error)
     return (
       <PageWrapper>
-        <p className="text-center text-red-500 mt-4">{error}</p>
+        <div className="text-center py-16">
+          <p className="text-red-500 mb-4">{error}</p>
+          <div className="flex gap-3 justify-center">
+            <button
+              onClick={fetchChefData}
+              className="bg-primary-1 text-white px-5 py-2 rounded-md hover:bg-hover_primary-1"
+            >
+              إعادة المحاولة
+            </button>
+            <button
+              onClick={() => navigate(-1)}
+              className="border border-primary-1 text-primary-1 px-5 py-2 rounded-md"
+            >
+              رجوع
+            </button>
+          </div>
+        </div>
       </PageWrapper>
     );
   if (!chef) return null;
@@ -108,7 +112,14 @@ const ChefPage = () => {
                 </h2>
                 <p className="text-sm text-[#808080] mt-1">
                   {chef.recipeTypes?.length > 0
-                    ? chef.recipeTypes.map((type) => type.name.ar).join("، ")
+                    ? chef.recipeTypes
+                        .map((type) =>
+                          typeof type === "string"
+                            ? type
+                            : type?.name?.ar || type?.name || ""
+                        )
+                        .filter(Boolean)
+                        .join("، ")
                     : "وصف مختصر عن الشيف هنا"}
                 </p>
               </div>

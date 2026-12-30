@@ -2,6 +2,41 @@ import axios from "axios";
 
 export const api_url = "https://foody-api-mmiv.onrender.com/api";
 
+// Single-flight token refresh: if several requests hit 401 at once they all
+// await the same refresh promise instead of each invalidating the other's token.
+let refreshPromise = null;
+const refreshAccessToken = () => {
+  if (!refreshPromise) {
+    const refreshToken = localStorage.getItem("refreshToken");
+    if (!refreshToken) {
+      refreshPromise = Promise.reject(new Error("No refresh token available"));
+    } else {
+      refreshPromise = axios
+        .post(
+          `${api_url}/auth/refresh`,
+          { refreshToken },
+          { headers: { "Content-Type": "application/json" } }
+        )
+        .then((res) => {
+          const newToken = res.data?.accessToken;
+          if (!newToken) throw new Error("No accessToken in refresh response");
+          localStorage.setItem("token", newToken);
+          if (res.data?.refreshToken) {
+            localStorage.setItem("refreshToken", res.data.refreshToken);
+          }
+          return newToken;
+        })
+        .finally(() => {
+          // allow the next refresh cycle
+          setTimeout(() => {
+            refreshPromise = null;
+          }, 0);
+        });
+    }
+  }
+  return refreshPromise;
+};
+
 // إنشاء axios instance منفصل مع interceptors
 const apiClient = axios.create({
   baseURL: api_url,
@@ -11,7 +46,6 @@ const apiClient = axios.create({
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
-    console.log("🚀 ApiClient Request:", config.url, "| Token:", !!token);
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -37,97 +71,53 @@ apiClient.interceptors.request.use(
 // Response interceptor - يتعامل مع انتهاء صلاحية التوكن
 apiClient.interceptors.response.use(
   (response) => {
-    console.log(
-      "✅ ApiClient Success:",
-      response.config.url,
-      "| Status:",
-      response.status
-    );
     return response;
   },
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error.config || {};
+    const status = error.response?.status;
+    const requestUrl = originalRequest.url || "";
 
-    console.log(
-      "❌ ApiClient Error:",
-      error.response?.status,
-      "| URL:",
-      originalRequest?.url,
-      "| Error:",
-      error.response?.data?.message || error.message
-    );
-
-    // التعامل مع 401 Unauthorized
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-
-      try {
-        const refreshToken = localStorage.getItem("refreshToken");
-
-        if (!refreshToken) {
-          console.log("❌ No refresh token available, redirecting to login");
-          localStorage.clear();
-          window.location.href = "/login";
-          return Promise.reject(new Error("No refresh token available"));
-        }
-
-        console.log("🔄 Attempting token refresh...");
-
-        // استخدام axios العادي للـ refresh (بدون interceptors)
-        const refreshResponse = await axios.post(
-          `${api_url}/auth/refresh`,
-          {
-            refreshToken: refreshToken,
-          },
-          {
-            headers: {
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        console.log("✅ Refresh successful:", refreshResponse.status);
-
-        const newToken = refreshResponse.data.accessToken;
-        const newRefreshToken = refreshResponse.data.refreshToken;
-
-        if (!newToken) {
-          throw new Error("No accessToken in refresh response");
-        }
-
-        // تحديث التوكنز
-        localStorage.setItem("token", newToken);
-        if (newRefreshToken) {
-          localStorage.setItem("refreshToken", newRefreshToken);
-        }
-
-        console.log("🔑 Token updated, retrying request...");
-
-        // إعادة المحاولة بالتوكن الجديد
-        originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        return apiClient(originalRequest);
-      } catch (refreshError) {
-        console.error("❌ Token refresh failed:", refreshError);
-
-        // تنظيف البيانات والتوجيه للـ login
-        localStorage.clear();
-
-        // تأخير قليل قبل التوجيه للتأكد من تنظيف البيانات
-        setTimeout(() => {
-          window.location.href = "/login";
-        }, 100);
-
-        return Promise.reject(refreshError);
-      }
+    // Never show raw console noise in production builds
+    if (import.meta.env.DEV) {
+      console.log(
+        "❌ ApiClient Error:",
+        status,
+        "| URL:",
+        requestUrl,
+        "| Error:",
+        error.response?.data?.message || error.message
+      );
     }
 
-    // إذا كان 401 ولكن العملية فشلت في التحديث، توجيه للـ login
-    if (error.response?.status === 401) {
-      console.log("❌ Authentication failed, redirecting to login");
-      localStorage.clear();
-      setTimeout(() => {
-        window.location.href = "/login";
-      }, 100);
+    // Auth endpoints (login/register/refresh/state) must surface their own
+    // errors to the form instead of triggering a session-expired redirect.
+    const isAuthEndpoint = /auth\/(login|register|refresh|state|google)/.test(
+      requestUrl
+    );
+    const onLoginPage =
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/login");
+
+    if (status === 401 && !isAuthEndpoint && !onLoginPage) {
+      if (!originalRequest._retry) {
+        originalRequest._retry = true;
+
+        try {
+          const newToken = await refreshAccessToken();
+
+          originalRequest.headers = originalRequest.headers || {};
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          return apiClient(originalRequest);
+        } catch (refreshError) {
+          console.error("❌ Token refresh failed:", refreshError);
+          logout();
+          return Promise.reject(refreshError);
+        }
+      }
+
+      // Already retried with a refreshed token and still 401 -> end session.
+      logout();
     }
 
     return Promise.reject(error);
@@ -151,8 +141,10 @@ export const checkTokenValidity = () => {
       return false;
     }
 
-    // فحص تاريخ انتهاء الصلاحية
-    const payload = JSON.parse(atob(parts[1]));
+    // فحص تاريخ انتهاء الصلاحية (JWT base64url يحتاج تحويل - إلى + و _ إلى /)
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(decodeURIComponent(escape(atob(padded))));
     const currentTime = Math.floor(Date.now() / 1000);
 
     if (payload.exp && payload.exp < currentTime) {
@@ -170,9 +162,20 @@ export const checkTokenValidity = () => {
 
 // دالة مساعدة لتسجيل الخروج
 export const logout = () => {
-  console.log("🚪 Logging out...");
-  localStorage.clear();
-  window.location.href = "/login";
+  // تنظيف Auth data but keep non-auth flags (e.g. tab state in session).
+  // Don't reload if we are already on the login page (prevents a loop).
+  localStorage.removeItem("token");
+  localStorage.removeItem("refreshToken");
+  localStorage.removeItem("user");
+  if (
+    typeof window !== "undefined" &&
+    !window.location.pathname.startsWith("/login") &&
+    !window.location.pathname.startsWith("/register") &&
+    !window.location.pathname.startsWith("/auth/callback") &&
+    !window.location.pathname.startsWith("/choose-role")
+  ) {
+    window.location.href = "/login";
+  }
 };
 
 export default apiClient;

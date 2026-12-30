@@ -51,10 +51,12 @@ export const isTokenExpired = () => {
     const parts = token.split(".");
     if (parts.length !== 3) return true;
 
-    const payload = JSON.parse(atob(parts[1]));
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(decodeURIComponent(escape(atob(padded))));
     const currentTime = Math.floor(Date.now() / 1000);
 
-    return payload.exp && payload.exp < currentTime;
+    return !!payload.exp && payload.exp < currentTime;
   } catch (error) {
     return true;
   }

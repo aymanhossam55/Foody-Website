@@ -9,7 +9,7 @@ import PreparationSteps from "../../components/shared/inputs/PreparationSteps";
 import SelectInput from "../../components/shared/inputs/SelectInput";
 import Button from "../../components/shared/Buttons/Button";
 import allergy from "../../assets/allergy.webp";
-import TextAreaInput from "../../components/shared/inputs/TextAreaInput ";
+import TextAreaInput from "../../components/shared/inputs/TextAreaInput";
 import { useNavigate } from "react-router";
 import Alert from "../../components/shared/Alert/Alert";
 
@@ -282,7 +282,8 @@ const AddRecipe = () => {
         ingredientErrors[index] = itemErrors;
     });
 
-    if (ingredientErrors.length > 0) newErrors.ingredients = ingredientErrors;
+    if (Object.keys(ingredientErrors).length > 0)
+      newErrors.ingredients = ingredientErrors;
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;

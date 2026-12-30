@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
 import apiClient from "../../utils/ApiClient";
 import BUSINESS_photo from "/assets/choose_role/BUSINESS_photo.webp";
 import CUSTOMER_photo from "/assets/choose_role/CUSTOMER_photo.webp";
@@ -8,12 +8,7 @@ import { LuCircleUser } from "react-icons/lu";
 import { IoBriefcaseOutline } from "react-icons/io5";
 import Alert from "../shared/Alert/Alert";
 
-// القيم الثابتة المطلوبة - محدثة كما طلبت
-const CURRENT_DATE_TIME = "2025-06-19 20:17:18";
-const CURRENT_USER_LOGIN = "Amr3011";
-
 export default function ChooseRoleWithGoogle() {
-  const location = useLocation();
   const navigate = useNavigate();
   const [selectedRole, setSelectedRole] = useState("");
   const [loading, setLoading] = useState(false);
@@ -27,31 +22,25 @@ export default function ChooseRoleWithGoogle() {
 
   // تحقق من التاريخ للتأكد من أننا في صفحة اختيار الدور
   useEffect(() => {
-    console.log(
-      `Current Date and Time (UTC - YYYY-MM-DD HH:MM:SS formatted): ${CURRENT_DATE_TIME}`
-    );
-    console.log(`Current User's Login: ${CURRENT_USER_LOGIN}`);
-
-    // استخدام تنبيه عند محاولة مغادرة الصفحة
+    // تحذير عند مغادرة الصفحة قبل اختيار الدور (خيار قياسي في المتصفح)
     const handleBeforeUnload = (event) => {
       if (!isRoleSelected) {
         event.preventDefault();
-        event.returnValue =
-          "هل أنت متأكد من رغبتك في مغادرة هذه الصفحة قبل اختيار دور؟";
-        return event.returnValue;
+        event.returnValue = "";
+        return "";
       }
     };
 
-    // إضافة المستمع للنافذة
     window.addEventListener("beforeunload", handleBeforeUnload);
 
     // التحقق من وجود توكن المستخدم
     const token = localStorage.getItem("token");
 
     if (!token) {
-      console.log("No authentication token found, redirecting to login");
       navigate("/login", { replace: true });
-      return;
+      return () => {
+        window.removeEventListener("beforeunload", handleBeforeUnload);
+      };
     }
 
     // محاولة استرداد معلومات المستخدم من التخزين المحلي
@@ -60,7 +49,6 @@ export default function ChooseRoleWithGoogle() {
 
       if (userData && userData.id) {
         setUserId(userData.id);
-        console.log("User ID found:", userData.id);
       } else {
         // إذا لم يتم العثور على معرف المستخدم، استرداده من الخادم
         fetchUserInfo(token);
@@ -76,102 +64,7 @@ export default function ChooseRoleWithGoogle() {
     };
   }, [navigate, isRoleSelected]);
 
-  // منع التنقل للخلف
-  useEffect(() => {
-    // معالج للتنقل للخلف (back button)
-    const handlePopState = () => {
-      if (!isRoleSelected) {
-        // منع التنقل للخلف إذا لم يتم اختيار الدور
-        window.history.pushState(
-          null,
-          document.title,
-          window.location.pathname
-        );
-
-        showAlert(
-          "warning",
-          "يجب اختيار الدور",
-          "لا يمكنك مغادرة هذه الصفحة قبل اختيار دور"
-        );
-      }
-    };
-
-    // إعداد تاريخ المتصفح لمنع العودة للخلف
-    window.history.pushState(null, document.title, window.location.pathname);
-
-    // إضافة مستمع للتنقل للخلف
-    window.addEventListener("popstate", handlePopState);
-
-    // إزالة المستمع عند تفكيك المكون
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
-  }, [isRoleSelected]);
-
-  // رصد تغيرات في URL
-  useEffect(() => {
-    // إنشاء مراقب للتنقل
-    const originalNavigate = navigate;
-
-    // تعديل وظيفة التنقل
-    const navigateWrapper = (to, options = {}) => {
-      // السماح بالتنقل إلى صفحات محددة فقط إذا لم يتم اختيار الدور
-      const allowedPaths = ["/login", "/choose-role"];
-      if (isRoleSelected || allowedPaths.includes(to)) {
-        originalNavigate(to, options);
-      } else {
-        showAlert(
-          "warning",
-          "يجب اختيار الدور",
-          "لا يمكنك مغادرة هذه الصفحة قبل اختيار دور"
-        );
-      }
-    };
-
-    // تخصيص وظيفة التنقل الخاصة بنا
-    window.myCustomNavigate = navigateWrapper;
-
-    // نحتاج أيضًا رصد تغيرات URL عبر pushState/replaceState
-    const handleUrlChange = () => {
-      if (!isRoleSelected) {
-        const currentPath = window.location.pathname;
-        const isChooseRolePath =
-          currentPath === location.pathname || currentPath === "/choose-role";
-        if (!isChooseRolePath) {
-          // إعادة المستخدم إلى صفحة اختيار الدور
-          window.history.pushState(null, document.title, location.pathname);
-
-          // إظهار تنبيه للمستخدم
-          showAlert(
-            "warning",
-            "يجب اختيار الدور",
-            "لا يمكنك مغادرة هذه الصفحة قبل اختيار دور"
-          );
-        }
-      }
-    };
-
-    // اعتراض كائنات history
-    const originalPushState = window.history.pushState;
-    window.history.pushState = function () {
-      const result = originalPushState.apply(this, arguments);
-      handleUrlChange();
-      return result;
-    };
-
-    const originalReplaceState = window.history.replaceState;
-    window.history.replaceState = function () {
-      const result = originalReplaceState.apply(this, arguments);
-      handleUrlChange();
-      return result;
-    };
-
-    // استرجاع الدوال الأصلية عند تفكيك المكون
-    return () => {
-      window.history.pushState = originalPushState;
-      window.history.replaceState = originalReplaceState;
-    };
-  }, [navigate, location.pathname, isRoleSelected]);
+  // (تمت إزالة اعتراض history/popstate لأنه كان يعطل التنقل في React Router)
 
   // وظيفة لجلب معلومات المستخدم إذا لم تكن متوفرة
   const fetchUserInfo = async (token) => {

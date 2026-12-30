@@ -12,7 +12,7 @@ import SelectInput from "../../../components/shared/inputs/SelectInput";
 import apiClient from "../../../utils/ApiClient";
 import CheckboxSelectInput from "../../../components/shared/inputs/CheckboxSelectInput";
 import countriesData from "../../../assets/countries.json";
-import TextAreaInput from "../../../components/shared/inputs/TextAreaInput ";
+import TextAreaInput from "../../../components/shared/inputs/TextAreaInput";
 import Checkbox from "../../../components/shared/inputs/Checkbox";
 import Alert from "./../../../components/shared/Alert/Alert";
 import Spinner from "../../../components/shared/Loading/Spinner";

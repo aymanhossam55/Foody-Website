@@ -3,9 +3,7 @@ import { useNavigate, useLocation } from "react-router";
 import apiClient from "../../utils/ApiClient";
 import Alert from "../shared/Alert/Alert";
 
-// القيم الثابتة المطلوبة
-const CURRENT_DATE_TIME = "2025-06-19 18:14:13";
-const CURRENT_USER_LOGIN = "Amr3011";
+// ملاحظة: تمت إزالة سجلات التشخيص الثابتة (تواريخ/أسماء ثابتة) لأنها لا تعكس شيئاً حقيقياً
 
 const AuthCallback = () => {
   const location = useLocation();
@@ -18,11 +16,6 @@ const AuthCallback = () => {
   const [alertSubMessage, setAlertSubMessage] = useState("");
 
   useEffect(() => {
-    console.log(
-      `Current Date and Time (UTC - YYYY-MM-DD HH:MM:SS formatted): ${CURRENT_DATE_TIME}`
-    );
-    console.log(`Current User's Login: ${CURRENT_USER_LOGIN}`);
-
     handleCallback();
   }, []);
 
@@ -89,6 +82,15 @@ const AuthCallback = () => {
           "تم تسجيل الدخول ",
           `سيتم توجيهك إلى ${getRedirectLabel(redirectPath)}`
         );
+        // توجيه تلقائي بعد لحظات (كما هو مكتوب في الرسالة)
+        setTimeout(() => {
+          if (response.data.role === null || response.data.role === undefined) {
+            navigate("/choose-role-with-google", { replace: true });
+          } else {
+            navigate(redirectPath, { replace: true });
+          }
+          localStorage.removeItem("redirectPath");
+        }, 1200);
       } else {
         throw new Error(
           "استجابة API غير صالحة أو لا تحتوي على التوكنات المطلوبة"

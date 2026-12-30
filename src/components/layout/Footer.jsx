@@ -5,11 +5,10 @@ import {
   FaSnapchat,
 } from "react-icons/fa6";
 import PageWrapper from "../common/PageWrapper";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 
 const Footer = () => {
-
-  const navigate = useNavigate();
+  const linkClass = "text-white no-underline hover:underline";
 
   return (
     <footer className="bg-[#970D0D] text-white text-sm font-sans max-w-full" dir="rtl">
@@ -34,9 +33,9 @@ const Footer = () => {
           <div>
             <h3 className="font-bold mb-2">الرئيسية</h3>
             <ul className="space-y-3">
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/user-profile")}>حسابي</a></li>
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/user-profile")}>المفضلة</a></li>
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/under-construction")}>العروض/الخصومات</a></li>
+              <li><Link to="/user-profile" className={linkClass}>حسابي</Link></li>
+              <li><Link to="/favorites" className={linkClass}>المفضلة</Link></li>
+              <li><Link to="/discount" className={linkClass}>العروض/الخصومات</Link></li>
             </ul>
           </div>
 
@@ -44,10 +43,10 @@ const Footer = () => {
           <div>
             <h3 className="font-bold mb-2">من نحن</h3>
             <ul className="space-y-3">
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/under-construction")}>إخلاء المسؤولية</a></li>
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/under-construction")}>سياسة الإستخدام</a></li>
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/under-construction")}>الشروط والأحكام</a></li>
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/under-construction")}>فريقنا</a></li>
+              <li><Link to="/under-construction" className={linkClass}>إخلاء المسؤولية</Link></li>
+              <li><Link to="/under-construction" className={linkClass}>سياسة الإستخدام</Link></li>
+              <li><Link to="/under-construction" className={linkClass}>الشروط والأحكام</Link></li>
+              <li><Link to="/under-construction" className={linkClass}>فريقنا</Link></li>
             </ul>
           </div>
 
@@ -55,10 +54,10 @@ const Footer = () => {
           <div>
             <h3 className="font-bold mb-2">روابط سريعة</h3>
             <ul className="space-y-3">
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/under-construction")}>المدونة</a></li>
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/under-construction")}>استطلاع الرأي</a></li>
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/under-construction")}>آخر الأخبار</a></li>
-              <li><a href="#" className="text-white no-underline" onClick={() => navigate("/under-construction")}>مناسبات</a></li>
+              <li><Link to="/under-construction" className={linkClass}>المدونة</Link></li>
+              <li><Link to="/under-construction" className={linkClass}>استطلاع الرأي</Link></li>
+              <li><Link to="/under-construction" className={linkClass}>آخر الأخبار</Link></li>
+              <li><Link to="/under-construction" className={linkClass}>مناسبات</Link></li>
             </ul>
           </div>
 

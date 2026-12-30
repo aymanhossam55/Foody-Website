@@ -6,10 +6,11 @@ import Inputs from "../shared/inputs/Inputs";
 //import Footer from "./../layout/Footer";
 import apiClient from "../../utils/ApiClient";
 import TestimonialCard from "../shared/Testimonials/TestimonialCard";
-import { FcGoogle } from "react-icons/fc";
+import { formatSaudiPhone } from "../../utils/phoneUtils";
 
 const Register = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -17,7 +18,7 @@ const Register = () => {
     password: "",
     confirmPassword: "",
     birthday: "",
-    role: location.state?.role,
+    role: location.state?.role || "",
   });
   const [loading, setLoading] = useState(false);
   const [alertOpen, setAlertOpen] = useState(false);
@@ -25,7 +26,14 @@ const Register = () => {
   const [alertMessage, setAlertMessage] = useState("");
   const [alertSubMessage, setAlertSubMessage] = useState("");
   const [errors, setErrors] = useState({});
-  const navigate = useNavigate();
+
+  // If the user lands on /register without choosing a role, send them to the
+  // role selector first so the account is created with the right role.
+  useEffect(() => {
+    if (!location.state?.role) {
+      navigate("/choose-role", { replace: true });
+    }
+  }, [location.state, navigate]);
 
   const validateForm = () => {
     let newErrors = {};
@@ -43,11 +51,12 @@ const Register = () => {
       newErrors.email = "! يرجى إدخال بريد إلكتروني صالح";
     }
 
-    const phoneRegex = /^[0-9]{7,11}$/;
+    const phoneRegex = /^(?:\+?966|0)?5\d{8}$/;
+    const digitsOnly = formData.phone.replace(/\s|-/g, "");
     if (!formData.phone.trim()) {
       newErrors.phone = "! رقم الهاتف مطلوب";
-    } else if (!phoneRegex.test(formData.phone)) {
-      newErrors.phone = "! يجب أن يكون رقم الهاتف مكون من 10-15 رقمًا";
+    } else if (!phoneRegex.test(digitsOnly)) {
+      newErrors.phone = "! يجب أن يكون رقم الجوال سعودياً صحيحاً (مثال: 05xxxxxxxx)";
     }
 
     if (!formData.password) {
@@ -61,8 +70,12 @@ const Register = () => {
     } else {
       const birthDate = new Date(formData.birthday);
       const today = new Date();
-      const age = today.getFullYear() - birthDate.getFullYear();
-      if (age < 13) {
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      if (isNaN(birthDate.getTime()) || age < 13) {
         newErrors.birthday = "! يجب أن يكون عمرك 13 سنة على الأقل";
       }
     }
@@ -89,6 +102,7 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     if (!validateForm()) {
       setLoading(false);
@@ -97,10 +111,9 @@ const Register = () => {
 
     const updatedData = {
       ...formData,
-      phone: formData.phone.trim().startsWith("+966")
-        ? formData.phone.trim()
-        : `+966${formData.phone.trim()}`,
+      phone: formatSaudiPhone(formData.phone),
     };
+    delete updatedData.confirmPassword;
 
     try {
       console.log("Registering with role:", updatedData.role);
@@ -108,6 +121,9 @@ const Register = () => {
       const res = await apiClient.post("/auth/register", updatedData);
       const token = res.data.accessToken;
       localStorage.setItem("token", token);
+      if (res.data.refreshToken) {
+        localStorage.setItem("refreshToken", res.data.refreshToken);
+      }
 
       const userResponse = await apiClient.get("/auth/me");
 

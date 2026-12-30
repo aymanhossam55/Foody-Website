@@ -3,7 +3,7 @@ import apiClient from "../../utils/ApiClient";
 import { TbCameraPlus } from "react-icons/tb";
 import Inputs from "../../components/shared/inputs/Inputs";
 import SelectInput from "../../components/shared/inputs/SelectInput";
-import TextAreaInput from "../../components/shared/inputs/TextAreaInput ";
+import TextAreaInput from "../../components/shared/inputs/TextAreaInput";
 import { FaSnapchatGhost, FaTiktok } from "react-icons/fa";
 import { RiTwitterXFill } from "react-icons/ri";
 import { MdOutlineLocationOn } from "react-icons/md";

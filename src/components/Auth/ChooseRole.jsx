@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import BUSINESS_photo from "/assets/choose_role/BUSINESS_photo.webp";
 import CUSTOMER_photo from "/assets/choose_role/CUSTOMER_photo.webp";

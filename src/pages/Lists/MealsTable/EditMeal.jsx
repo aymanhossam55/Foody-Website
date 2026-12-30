@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import apiClient from "../../../utils/ApiClient";
 import Inputs from "../../../components/shared/inputs/Inputs";
 import SelectInput from "../../../components/shared/inputs/SelectInput";
-import TextAreaInput from "../../../components/shared/inputs/TextAreaInput ";
+import TextAreaInput from "../../../components/shared/inputs/TextAreaInput";
 import Button from "../../../components/shared/Buttons/Button";
 import Alert from "../../../components/shared/Alert/Alert";
 import MealCategoryStoreSelector from "../../../components/shared/form/MealCategoryStoreSelector";

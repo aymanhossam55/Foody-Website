@@ -81,17 +81,30 @@ export const isStoreOpen = (shifts) => {
   }
 
   const now = new Date();
+  // Compare time-of-day (minutes since midnight). Shifts are stored with a
+  // reference date (e.g. 2025-06-12T10:00:00Z), so comparing full timestamps
+  // against "now" would always be false.
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const toMinutes = (value) => {
+    if (!value) return null;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return null;
+    // Use local time; the stored reference date is arbitrary.
+    return d.getHours() * 60 + d.getMinutes();
+  };
 
   return shifts.some((shift) => {
-    if (!shift.startTime || !shift.endTime) {
-      return false;
+    const start = toMinutes(shift?.startTime);
+    const end = toMinutes(shift?.endTime);
+    if (start === null || end === null) return false;
+
+    // Overnight shift (e.g. 10:00 PM -> 2:00 AM)
+    if (end <= start) {
+      return nowMinutes >= start || nowMinutes <= end;
     }
 
-    const startTime = new Date(shift.startTime);
-    const endTime = new Date(shift.endTime);
-
-    // التحقق من أن الوقت الحالي بين وقت البداية والنهاية
-    return now >= startTime && now <= endTime;
+    return nowMinutes >= start && nowMinutes <= end;
   });
 };
 

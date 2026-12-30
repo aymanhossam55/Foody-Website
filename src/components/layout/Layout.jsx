@@ -2,14 +2,27 @@ import Navbar from "./Navbar";
 import Footer from "./Footer";
 import { Navigate, Outlet, useLocation } from "react-router";
 
+const getUser = () => {
+  try {
+    const raw = localStorage.getItem("user");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    localStorage.removeItem("user");
+    return null;
+  }
+};
+
 const Layout = () => {
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem("user"));
+  const user = getUser();
+  const token = localStorage.getItem("token");
 
-  return user ? (
-    <div>
+  return user && token ? (
+    <div className="min-h-screen flex flex-col">
       <Navbar />
-      <Outlet />
+      <div className="flex-1">
+        <Outlet />
+      </div>
       <Footer />
     </div>
   ) : (

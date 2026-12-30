@@ -8,6 +8,7 @@ import MealCard from "../shared/cards/MealCard";
 import { Pagination } from "../shared/Pagination/Pagination";
 import Spinner from "../shared/Loading/Spinner";
 import NoData from "../shared/NoData/NoData";
+import { getId } from "../../utils/idUtils";
 
 const Favorites = () => {
   const [favorites, setFavorites] = useState([]);
@@ -60,9 +61,7 @@ const Favorites = () => {
       });
 
       // Filter out any null or invalid items
-      const validItems = (response.data.data || []).filter(
-        (item) => item && item.id
-      );
+      const validItems = (response.data.data || []).filter((item) => item && getId(item));
       setFavorites(validItems);
 
       setPagination((prev) => ({
@@ -108,12 +107,12 @@ const Favorites = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 rtl">
         {activeTab === "meals" &&
           favorites.map((item) =>
-            item && item.id ? (
+            item && getId(item) ? (
               <MealCard
-                key={item.id}
+                key={getId(item)}
                 meal={{ ...item, isFavorite: true }}
                 onUnfavorite={(id) =>
-                  setFavorites((prev) => prev.filter((f) => f.id !== id))
+                  setFavorites((prev) => prev.filter((f) => getId(f) !== id))
                 }
               />
             ) : null
@@ -121,12 +120,12 @@ const Favorites = () => {
 
         {activeTab === "recipes" &&
           favorites.map((item) =>
-            item && item.id ? (
+            item && getId(item) ? (
               <RecipeCard
-                key={item.id}
+                key={getId(item)}
                 recipe={item}
                 onUnfavorite={(id) =>
-                  setFavorites((prev) => prev.filter((f) => f.id !== id))
+                  setFavorites((prev) => prev.filter((f) => getId(f) !== id))
                 }
               />
             ) : null
@@ -134,17 +133,17 @@ const Favorites = () => {
 
         {activeTab === "chefs" &&
           favorites.map((item) =>
-            item && item.id ? <ChefCard key={item.id} chef={item} /> : null
+            item && getId(item) ? <ChefCard key={getId(item)} chef={item} /> : null
           )}
 
         {activeTab === "stores" &&
           favorites.map((item) =>
-            item && item.id ? (
+            item && getId(item) ? (
               <FoodCard
-                key={item.id}
+                key={getId(item)}
                 store={{ ...item, isFavorited: true }}
                 onUnfavorite={(id) =>
-                  setFavorites((prev) => prev.filter((fav) => fav.id !== id))
+                  setFavorites((prev) => prev.filter((fav) => getId(fav) !== id))
                 }
               />
             ) : null

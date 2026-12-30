@@ -20,6 +20,8 @@ const ChefNeed = () => {
   const { id } = useParams();
   const [recipes, setRecipes] = useState([]);
   const [chef, setChef] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const occasions = [
     { label: "ليلة رومانسية", icon: <FaHeart /> },
@@ -32,6 +34,9 @@ const ChefNeed = () => {
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!id) return;
+      setLoading(true);
+      setError("");
       try {
         const resChef = await apiClient.get(`/chef/${id}`);
         setChef(resChef.data);
@@ -47,15 +52,24 @@ const ChefNeed = () => {
         setRecipes(recipeList);
       } catch (error) {
         console.error("Error fetching data:", error);
+        setError("فشل تحميل بيانات الشيف");
         setRecipes([]);
+      } finally {
+        setLoading(false);
       }
     };
 
-    if (id) fetchData();
+    fetchData();
   }, [id]);
 
   return (
     <PageWrapper>
+      {error && (
+        <p className="text-center text-red-500 my-4">{error}</p>
+      )}
+      {loading && !chef && (
+        <p className="text-center text-gray-500 my-4">...جاري التحميل</p>
+      )}
       <div className="flex flex-col lg:flex-row gap-10">
         {/* Left Section - Chef Info */}
         <div className="w-full lg:w-1/2 space-y-6">
@@ -71,8 +85,16 @@ const ChefNeed = () => {
                 <div className="flex flex-col">
                   <h3 className="text-xl font-bold">{chef.name}</h3>
                   <p className="text-sm text-gray-500">
-                    {chef.recipeTypes?.map((t) => t.name?.ar).join("، ") ||
-                      "أنواع وصفات الطبخ هنا"}
+                    {chef.recipeTypes?.length
+                      ? chef.recipeTypes
+                          .map((t) =>
+                            typeof t === "string"
+                              ? t
+                              : t?.name?.ar || t?.name || ""
+                          )
+                          .filter(Boolean)
+                          .join("، ")
+                      : "أنواع وصفات الطبخ هنا"}
                   </p>
                 </div>
               </div>
@@ -135,6 +157,11 @@ const ChefNeed = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {!loading && recipes.length === 0 && (
+                <p className="col-span-full text-center text-gray-500 py-6">
+                  لا توجد وصفات لهذا الشيف حالياً
+                </p>
+              )}
               {recipes.map((recipe, i) => (
                 <div
                   key={i}
@@ -178,7 +205,9 @@ const ChefNeed = () => {
                           : "text-[#C7C7C7] border-[#C7C7C7]"
                       }`}
                     >
-                      تحتوي هذه الوصفة على أحد مسببات الحساسية
+                      {recipe.isAllergenic
+                        ? "تحتوي هذه الوصفة على أحد مسببات الحساسية"
+                        : "لا تحتوي هذه الوصفة على أحد مسببات الحساسية"}
                     </p>
 
                     <div className="flex justify-between items-center gap-2">

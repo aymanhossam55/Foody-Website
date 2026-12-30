@@ -139,7 +139,7 @@ export const recipeService = {
   updateRecipe: (recipeId, recipeData) => {
     return fetchData(`/recipes/${recipeId}`, {
       method: "PUT",
-      body: JSON.stringify(recipeData),
+      data: recipeData,
     });
   },
 
@@ -167,7 +167,7 @@ export const notificationService = {
   sendNotification: (notificationData) => {
     return fetchData("/notifications", {
       method: "POST",
-      body: JSON.stringify(notificationData),
+      data: notificationData,
     });
   },
 

@@ -4,11 +4,14 @@ import { useState, useRef, useEffect } from "react";
 const SelectInput = ({
   name,
   label,
-  options,
+  options = [],
   onChange,
   value,
   placeholder,
   required = false,
+  disabled = false,
+  className = "",
+  error,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -35,6 +38,7 @@ const SelectInput = ({
   }, []);
 
   const handleOptionClick = (option) => {
+    if (disabled) return;
     setSelectedOption(option);
     setIsOpen(false);
 
@@ -52,6 +56,7 @@ const SelectInput = ({
   };
 
   const toggleDropdown = () => {
+    if (disabled) return;
     setIsOpen(!isOpen);
   };
 
@@ -70,32 +75,39 @@ const SelectInput = ({
         {/* Custom dropdown trigger */}
         <div
           onClick={toggleDropdown}
-          className={`p-3 border-2 rounded-lg bg-white w-full text-gray-800 pr-10 transition-all duration-200 cursor-pointer font-medium text-right flex items-center justify-between ${
-            isOpen
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              toggleDropdown();
+            }
+          }}
+          className={`p-3 border-2 rounded-lg w-full text-gray-800 pr-10 transition-all duration-200 font-medium text-right flex items-center justify-between ${className} ${disabled ? "cursor-not-allowed opacity-60 bg-gray-50" : "cursor-pointer bg-white"
+            } ${isOpen
               ? "border-primary-1 shadow-lg ring-2 ring-primary-1 ring-opacity-20"
               : "border-gray-200 hover:border-gray-300"
-          } ${!selectedOption ? "text-gray-400" : "text-gray-800"}`}
+            } ${!selectedOption ? "text-gray-400" : "text-gray-800"}`}
         >
-          <span className="flex-1 text-right">
+          <span className="flex-1 text-right truncate">
             {selectedOption
               ? selectedOption.label
-              : placeholder || label || "اختر..."}
+              : placeholder || "اختر..."}
           </span>
         </div>
 
         {/* Custom dropdown arrow */}
         <div
-          className={`absolute inset-y-0 left-3 flex items-center pointer-events-none transition-all duration-200 ${
-            isOpen
+          className={`absolute inset-y-0 left-3 flex items-center pointer-events-none transition-all duration-200 ${isOpen
               ? "text-primary-1 rotate-180"
               : "text-gray-400 group-hover:text-primary-1"
-          }`}
+            }`}
         >
           <FaChevronDown size={14} />
         </div>
 
         {/* Dropdown options */}
-        {isOpen && (
+        {isOpen && !disabled && (
           <div className="absolute top-full left-0 right-0 mt-1 bg-white border-2 border-gray-200 rounded-lg shadow-xl z-50 max-h-60 overflow-y-auto">
             {options
               .filter((option) => option.value !== "")
@@ -103,11 +115,10 @@ const SelectInput = ({
                 <div
                   key={index}
                   onClick={() => handleOptionClick(option)}
-                  className={`px-4 py-3 text-right cursor-pointer transition-all duration-150 font-medium border-b border-gray-100 last:border-b-0 ${
-                    value === option.value
+                  className={`px-4 py-3 text-right cursor-pointer transition-all duration-150 font-medium border-b border-gray-100 last:border-b-0 ${value === option.value
                       ? "bg-primary-1 text-white"
                       : "text-gray-700 hover:bg-gray-50 hover:text-primary-1"
-                  }`}
+                    }`}
                 >
                   {option.label}
                 </div>
@@ -121,6 +132,7 @@ const SelectInput = ({
           </div>
         )}
       </div>
+      {error && <p className="text-red-500 text-sm mt-1 text-right">{error}</p>}
     </div>
   );
 };

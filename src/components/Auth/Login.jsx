@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import apiClient, { api_url } from "../../utils/ApiClient";
-import { setAuthData } from "../../utils/AuthHelpers";
 import Button from "../shared/Buttons/Button";
 import Inputs from "../shared/inputs/Inputs";
 //import Footer from "../layout/Footer";
 import { FcGoogle } from "react-icons/fc";
-import { useNavigate } from "react-router";
+import { useNavigate, useLocation } from "react-router";
 import TestimonialCard from "../shared/Testimonials/TestimonialCard";
 import Alert from "../shared/Alert/Alert";
 
@@ -22,6 +21,21 @@ const Login = () => {
   const [alertSubMessage, setAlertSubMessage] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Already signed in -> don't show the login form again.
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    let user = null;
+    try {
+      user = JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      user = null;
+    }
+    if (token && user) {
+      navigate(user.role === "BUSINESS" ? "/list" : "/", { replace: true });
+    }
+  }, [navigate]);
 
   const handleGoogleLogin = () => {
     setGoogleLoading(true);
@@ -47,17 +61,29 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (loading) return;
     setError("");
 
+    const email = formData.email.trim();
+    const password = formData.password;
+    if (!email || !password) {
+      setError("يرجى إدخال البريد الإلكتروني وكلمة المرور");
+      return;
+    }
+
+    setLoading(true);
+
     try {
-      const loginResponse = await apiClient.post("/auth/login", formData);
+      const loginResponse = await apiClient.post("/auth/login", { email, password });
 
       const token = loginResponse.data.accessToken;
       const refreshToken = loginResponse.data.refreshToken;
 
+      if (!token) {
+        throw new Error("استجابة غير صالحة من الخادم");
+      }
       localStorage.setItem("token", token);
-      localStorage.setItem("refreshToken", refreshToken);
+      if (refreshToken) localStorage.setItem("refreshToken", refreshToken);
 
       const userResponse = await apiClient.get("/auth/me");
 
@@ -98,18 +124,17 @@ const Login = () => {
     if (alertType === "success") {
       try {
         const userData = JSON.parse(localStorage.getItem("user"));
+        const from = location.state?.from?.pathname;
 
-        if (userData && userData.role) {
-          if (userData.role === "BUSINESS") {
-            navigate("/list");
-          } else if (userData.role === "CUSTOMER") {
-            navigate("/");
-          } else {
-            navigate("/");
-          }
+        if (from) {
+          navigate(from, { replace: true });
+        } else if (userData && userData.role) {
+          navigate(userData.role === "BUSINESS" ? "/list" : "/", {
+            replace: true,
+          });
         } else {
           const redirectPath = localStorage.getItem("redirectPath") || "/";
-          navigate(redirectPath);
+          navigate(redirectPath, { replace: true });
         }
       } catch (error) {
         console.error("Error during redirect:", error);
@@ -167,7 +192,10 @@ const Login = () => {
               </div>
 
               <div className="flex justify-end items-center mb-3 text-sm text-gray-600">
-                <a href="#" className="text-primary-1 hover:underline">
+                <a
+                  href="mailto:support@foody.sa?subject=Reset%20Password"
+                  className="text-primary-1 hover:underline"
+                >
                   نسيت كلمة المرور؟
                 </a>
               </div>
